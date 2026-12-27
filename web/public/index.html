@@ -1,0 +1,364 @@
+<!doctype html>
+<!-- After the web demo of tiny-voca (https://github.com/n4ze3m/tiny-voca), Copyright 2026 Muhammed Nazeem, Apache License 2.0.
+     Changed: for Kazakh, in three languages, with two models to choose from. -->
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Voca Kazakh</title>
+<meta name="description" content="Қазақша сөйлеу синтезаторы. Two small Kazakh voices that run in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171512'/%3E%3Cpath d='M8 13v6M12 9v14M16 12v8M20 7v18M24 13v6' stroke='%23f4efe6' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #f6f2ea; --ink: #1b1915; --muted: #6d665b; --line: #d9d2c4; --panel: #fffdf8;
+    --accent: #b4421f; --accent-ink: #fff; --ok: #2f6b3c;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #151412; --ink: #ece6da; --muted: #9a9284; --line: #35312a; --panel: #1d1b18; --accent: #e0703f; --accent-ink: #151412; --ok: #7fbf8c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--ui); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 20px 72px; }
+  header h1 { font: 600 44px/1.05 var(--sans); letter-spacing: -0.01em; margin: 0 0 14px; }
+  header p { margin: 0; color: var(--muted); max-width: 56ch; }
+  header p strong { color: var(--ink); font-weight: 600; }
+  .panel { margin-top: 36px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .name { display: block; font-size: 14px; color: var(--muted); padding: 0 4px; }
+  textarea { width: 100%; min-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; color: inherit;
+             font: 20px/1.5 var(--sans); padding: 4px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+  .examples button { font: 13px var(--ui); color: var(--muted); background: transparent; border: 1px solid var(--line);
+                     border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+  .examples button:hover { color: var(--ink); border-color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+  .voices { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .voices label { padding: 10px 14px; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .voices { position: relative; }
+  .voices input { position: absolute; opacity: 0; pointer-events: none; }
+  .voices input:checked + span { color: var(--ink); font-weight: 600; }
+  .voices label:has(input:checked) { background: var(--paper); }
+  .voices label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .speed { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .speed input { width: 130px; accent-color: var(--accent); }
+  .speed output { font: 13px var(--mono); color: var(--ink); min-width: 4ch; }
+  #speak { margin-left: auto; min-width: 6em; font: 600 16px var(--ui); color: var(--accent-ink); background: var(--accent); border: 0;
+           border-radius: 10px; padding: 11px 22px; cursor: pointer; }
+  #speak:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible, .examples button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .status { margin-top: 16px; font-size: 14px; color: var(--muted); min-height: 22px; }
+  progress { width: 100%; height: 6px; accent-color: var(--accent); }
+  progress[hidden] { display: none; }
+  .language { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  select { font: 14px var(--ui); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .result[hidden] { display: none; }
+  .result { margin-top: 22px; }
+  audio { width: 100%; }
+  .result a, .facts a { color: var(--ink); }
+  dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 0; }
+  dl div { border-top: 1px solid var(--line); padding-top: 8px; }
+  dt { font-size: 12px; color: var(--muted); }
+  dd { margin: 2px 0 0; font: 15px var(--mono); }
+  details { margin-top: 16px; font-size: 14px; color: var(--muted); }
+  details pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.6 var(--mono); color: var(--ink); margin: 8px 0 0; }
+  .facts { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); }
+  .facts div { padding: 16px 12px 16px 0; border-bottom: 1px solid var(--line); }
+  .facts b { display: block; font: 600 22px var(--sans); }
+  .facts span { font-size: 13px; color: var(--muted); }
+  footer { margin-top: 36px; font-size: 14px; color: var(--muted); }
+  footer a { color: var(--ink); text-underline-offset: 3px; margin-right: 16px; }
+  footer p { margin: 14px 0 0; max-width: 62ch; }
+  footer a { display: inline-block; padding: 4px 0; }
+  footer .author { margin: 0 0 6px; }
+  @media (max-width: 560px) {
+    header h1 { font-size: 34px; } main { padding-top: 36px; }
+    dl { grid-template-columns: repeat(2, 1fr); } .facts { grid-template-columns: repeat(2, 1fr); }
+    #speak { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="language">
+    <label for="language" data-say="language"></label>
+    <select id="language">
+      <option value="kk" lang="kk">Қазақша</option>
+      <option value="ru" lang="ru">Русский</option>
+      <option value="en" lang="en">English</option>
+    </select>
+  </div>
+  <header>
+    <h1 lang="en">Tiny Voca Kazakh</h1>
+    <p data-say="intro"></p>
+  </header>
+
+  <section class="panel">
+    <label class="name" for="text" data-say="text"></label>
+    <textarea id="text" lang="kk" spellcheck="false">Сәлеметсіз бе! Бұл қазақ тіліндегі сөйлеу синтезаторы.</textarea>
+    <div class="examples" id="examples" role="group" data-label="examples"></div>
+    <div class="controls">
+      <div class="voices" role="radiogroup" data-label="voice">
+        <label><input type="radio" name="voice" value="0" checked><span data-say="raya"></span></label>
+        <label><input type="radio" name="voice" value="1"><span data-say="iseke"></span></label>
+      </div>
+      <div class="voices" role="radiogroup" data-label="model">
+        <label><input type="radio" name="model" value="hd" checked><span data-say="hd"></span></label>
+        <label><input type="radio" name="model" value="standard"><span data-say="standard"></span></label>
+      </div>
+      <label class="speed"><span data-say="speed"></span> <input id="speed" type="range" min="0.5" max="3" step="0.1" value="1"><output id="speed-value" aria-hidden="true">1.0</output></label>
+      <button id="speak"></button>
+    </div>
+  </section>
+
+  <div class="status" id="status" role="status"></div>
+  <progress id="progress" max="100" value="0" data-label="loading" hidden></progress>
+
+  <section class="result" id="result" data-label="result" hidden>
+    <audio id="audio" controls data-label="result"></audio>
+    <p><a id="download" download="tiny-voca-kazakh.wav" data-say="download"></a></p>
+    <dl>
+      <div><dt data-say="length"></dt><dd id="m-length"></dd></div>
+      <div><dt data-say="first"></dt><dd id="m-first"></dd></div>
+      <div><dt data-say="pace"></dt><dd id="m-pace"></dd></div>
+    </dl>
+    <details><summary data-say="sounds"></summary><pre id="phonemes"></pre></details>
+  </section>
+
+  <section class="facts" data-label="about">
+    <div><b data-say="fact1"></b><span data-say="fact1b"></span></div>
+    <div><b data-say="fact2"></b><span data-say="fact2b"></span></div>
+    <div><b data-say="fact3"></b><span data-say="fact3b"></span></div>
+    <div><b data-say="fact4"></b><span data-say="fact4b"></span></div>
+    <div><b data-say="fact5"></b><span data-say="fact5b"></span></div>
+    <div><b data-say="fact6"></b><span data-say="fact6b"></span></div>
+  </section>
+
+  <footer>
+    <p class="author"><span data-say="author"></span> <strong lang="en">Smit-TV</strong></p>
+    <a target="_blank" rel="noopener" href="https://github.com/Smit-TV" data-say="myGit"></a>
+    <a target="_blank" rel="noopener" href="https://huggingface.co/Smit-TV" data-say="myHf"></a>
+    <a target="_blank" rel="noopener" href="https://github.com/Smit-TV/TinyVocaKazakh" data-say="code"></a>
+    <a target="_blank" rel="noopener" href="https://huggingface.co/Smit-TV/tiny-voca-kazakh" data-say="models"></a>
+    <a target="_blank" rel="noopener" href="https://github.com/Smit-TV/TinyVocaAndroid" data-say="app"></a>
+    <a target="_blank" rel="noopener" href="https://github.com/IS2AI/Kazakh_TTS" data-say="recordings"></a>
+    <a target="_blank" rel="noopener" href="https://github.com/yilbegan/tiny-voca-ru" lang="en">tiny-voca-ru</a>
+    <a target="_blank" rel="noopener" href="https://github.com/n4ze3m/tiny-voca" lang="en">tiny-voca</a>
+    <p data-say="limits"></p>
+    <p data-say="rules"></p>
+    <p data-say="independent"></p>
+  </footer>
+</main>
+
+<script src="player.js"></script>
+<script>
+const WORDS = {
+  en: {
+    language: "Language of this page", intro: "Two small Kazakh voices for screen readers. They run in your browser: the text you type is not sent anywhere.",
+    text: "Kazakh text to speak", examples: "Examples", voice: "Voice", raya: "Raya, woman", iseke: "Iseke, man",
+    model: "Model", hd: "HD", standard: "Standard", speed: "Speed", speak: "Speak", stop: "Stop",
+    loading: "Loading the voices", loadingSize: "Loading the voices: @ MB, only the first time.", ready: "Ready.",
+    noText: "Write some text first.", nothing: "There is nothing to read in this text.",
+    notLoaded: "The voices could not be loaded. Check the internet connection and press Speak again.", failed: "Something went wrong. Please try again.",
+    result: "Finished recording", download: "Download as WAV", length: "Length", first: "Until the first sentence", pace: "Pace",
+    seconds: "s", times: "× real time", sounds: "Sounds", about: "About the voices",
+    fact1: "2 voices", fact1b: "a woman and a man", fact2: "38 MB", fact2b: "HD model, the best sound", fact3: "21 MB", fact3b: "standard model, faster",
+    fact4: "24 kHz", fact4b: "sample rate", fact5: "15.3 hours", fact5b: "of real speech for training", fact6: "CC BY 4.0", fact6b: "license of the models",
+    author: "Made by", myGit: "Smit-TV on GitHub", myHf: "Smit-TV on Hugging Face", code: "Code of this project", models: "Download the models",
+    app: "Android app", recordings: "KazakhTTS2 recordings",
+    limits: "Russian and English words are read by Kazakh rules, so some sound wrong. Abbreviations and dates are not always read correctly.",
+    rules: "Please use the voices only for good purposes: not for obscene or offensive speech, not for discrimination by religion, sex, race, language or origin, and not to make people believe that the speakers said something they did not say.",
+    independent: "Trained on KazakhTTS2 by ISSAI, Nazarbayev University (CC BY 4.0). This is an independent project, not made or approved by ISSAI.",
+    names: ["Greeting", "Rain", "Question", "Numbers"],
+  },
+  ru: {
+    language: "Язык страницы", intro: "Два небольших казахских голоса для программ экранного доступа. Они работают прямо в браузере: введённый текст никуда не отправляется.",
+    text: "Текст на казахском", examples: "Примеры", voice: "Голос", raya: "Рая, женский", iseke: "Исеке, мужской",
+    model: "Модель", hd: "HD", standard: "Обычная", speed: "Скорость", speak: "Прочитать", stop: "Остановить",
+    loading: "Загрузка голосов", loadingSize: "Загрузка голосов: @ МБ, только в первый раз.", ready: "Готово к работе.",
+    noText: "Сначала введите текст.", nothing: "В этом тексте нечего читать.",
+    notLoaded: "Не удалось загрузить голоса. Проверьте интернет и нажмите «Прочитать» ещё раз.", failed: "Что-то пошло не так. Попробуйте ещё раз.",
+    result: "Готовая запись", download: "Скачать в WAV", length: "Длительность", first: "До первого предложения", pace: "Быстрота",
+    seconds: "с", times: "× от реального времени", sounds: "Звуки", about: "О голосах",
+    fact1: "2 голоса", fact1b: "женский и мужской", fact2: "38 МБ", fact2b: "модель HD, лучший звук", fact3: "21 МБ", fact3b: "обычная модель, быстрее",
+    fact4: "24 кГц", fact4b: "частота звука", fact5: "15,3 часа", fact5b: "живой речи для обучения", fact6: "CC BY 4.0", fact6b: "лицензия моделей",
+    author: "Автор:", myGit: "Smit-TV на GitHub", myHf: "Smit-TV на Hugging Face", code: "Код проекта", models: "Скачать модели",
+    app: "Приложение для Android", recordings: "Записи KazakhTTS2",
+    limits: "Русские и английские слова читаются по казахским правилам, поэтому часть из них звучит неправильно. Сокращения и даты читаются не всегда правильно.",
+    rules: "Пожалуйста, используйте голоса только в добрых целях: не для непристойной или оскорбительной речи, не для дискриминации по религии, полу, расе, языку или происхождению и не для того, чтобы выдавать синтезированную речь за настоящие слова дикторов.",
+    independent: "Голоса обучены на записях KazakhTTS2, ISSAI, Назарбаев Университет (CC BY 4.0). Это независимый проект, ISSAI его не создавал и не одобрял.",
+    names: ["Приветствие", "Дождь", "Вопрос", "Числа"],
+  },
+  kk: {
+    language: "Беттің тілі", intro: "Экранды оқитын бағдарламаларға арналған екі шағын қазақ дауысы. Олар браузердің өзінде жұмыс істейді: жазған мәтініңіз ешқайда жіберілмейді.",
+    text: "Қазақша мәтін", examples: "Мысалдар", voice: "Дауыс", raya: "Рая, әйел", iseke: "Исеке, ер адам",
+    model: "Модель", hd: "HD", standard: "Кәдімгі", speed: "Жылдамдық", speak: "Оқу", stop: "Тоқтату",
+    loading: "Дауыстар жүктелуде", loadingSize: "Дауыстар жүктелуде: @ МБ, тек бірінші рет.", ready: "Дайын.",
+    noText: "Алдымен мәтін жазыңыз.", nothing: "Бұл мәтінде оқитын ештеңе жоқ.",
+    notLoaded: "Дауыстарды жүктеу мүмкін болмады. Интернетті тексеріп, «Оқу» түймесін қайта басыңыз.", failed: "Қате шықты. Қайталап көріңіз.",
+    result: "Дайын жазба", download: "WAV түрінде жүктеп алу", length: "Ұзақтығы", first: "Бірінші сөйлемге дейін", pace: "Жұмыс жылдамдығы",
+    seconds: "с", times: "× нақты уақыттан", sounds: "Дыбыстар", about: "Дауыстар туралы",
+    fact1: "2 дауыс", fact1b: "әйел және ер адам", fact2: "38 МБ", fact2b: "HD моделі, дыбысы ең жақсысы", fact3: "21 МБ", fact3b: "кәдімгі модель, жылдамырақ",
+    fact4: "24 кГц", fact4b: "дыбыс жиілігі", fact5: "15,3 сағат", fact5b: "үйретуге алынған тірі сөйлеу", fact6: "CC BY 4.0", fact6b: "модельдердің лицензиясы",
+    author: "Авторы:", myGit: "GitHub-тағы Smit-TV", myHf: "Hugging Face-тегі Smit-TV", code: "Жобаның коды", models: "Модельдерді жүктеп алу",
+    app: "Android қолданбасы", recordings: "KazakhTTS2 жазбалары",
+    limits: "Орыс және ағылшын сөздері қазақ ережесімен оқылады, сондықтан кейбірі дұрыс естілмейді. Қысқартулар мен күндер әрдайым дұрыс оқылмайды.",
+    rules: "Дауыстарды тек ізгі мақсатта қолданыңыз: әдепсіз немесе қорлайтын сөздер үшін, дінге, жынысқа, нәсілге, тілге немесе шыққан тегіне қарай кемсіту үшін және дикторлар айтпаған сөзді олар айтқандай көрсету үшін қолданбаңыз.",
+    independent: "Дауыстар Назарбаев Университетінің ISSAI институты жасаған KazakhTTS2 жазбаларымен үйретілді (CC BY 4.0). Бұл тәуелсіз жоба, оны ISSAI жасаған немесе мақұлдаған жоқ.",
+    names: ["Сәлемдесу", "Жаңбыр", "Сұрақ", "Сандар"],
+  },
+};
+const EXAMPLES = [
+  "Сәлеметсіз бе! Бұл қазақ тіліндегі сөйлеу синтезаторы.",
+  "Ол терезеге жақындап, жаңбырға ұзақ қарап тұрды.",
+  "Құжатты жабу алдында өзгерістерді сақтағыңыз келе ме?",
+  "2026 жылы бағалар 15% өсті, ал жалақы 120 000 теңгеге жетті.",
+];
+const MEGABYTES = { hd: 38, standard: 21 };
+const $ = (id) => document.getElementById(id);
+const chosen = (name) => document.querySelector(`input[name=${name}]:checked`).value;
+const worker = new Worker("worker.js");
+const state = {}; // of each model: loading, ready
+let words = WORDS.en, said = null, request = 0, busy = false, live = null, url = null, result = null, phonemes = [];
+
+// ---- what the page says ----
+function setStatus(key) {
+  said = key;
+  $("status").textContent = key ? words[key].replace("@", MEGABYTES[chosen("model")]) : "";
+}
+const decimal = (value, digits) => value.toLocaleString(document.documentElement.lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+function showSpeed() {
+  $("speed-value").textContent = decimal(Number($("speed").value), 1);
+  $("speed").setAttribute("aria-valuetext", $("speed-value").textContent);
+}
+function showResult() {
+  if (!result) return;
+  $("m-length").textContent = `${decimal(result.length, 1)} ${words.seconds}`;
+  $("m-first").textContent = `${decimal(result.first / 1000, 2)} ${words.seconds}`;
+  $("m-pace").textContent = decimal(result.length / (result.total / 1000), 1) + words.times;
+}
+// The button never goes away or grey, so that a screen reader does not lose its place.
+const playing = () => busy || (live !== null && live.playing);
+function update() { $("speak").textContent = playing() ? words.stop : words.speak; }
+function setLanguage(language) {
+  words = WORDS[language];
+  document.documentElement.lang = language;
+  $("language").value = language;
+  for (const element of document.querySelectorAll("[data-say]")) element.textContent = words[element.dataset.say];
+  for (const element of document.querySelectorAll("[data-label]")) element.setAttribute("aria-label", words[element.dataset.label]);
+  [...$("examples").children].forEach((button, index) => { button.textContent = words.names[index]; });
+  setStatus(said); showSpeed(); showResult(); update();
+}
+$("language").onchange = () => {
+  setLanguage($("language").value);
+  try { localStorage.setItem("language", $("language").value); } catch (error) { /* not kept, then */ }
+};
+
+for (const text of EXAMPLES) {
+  const button = document.createElement("button");
+  button.onclick = () => { $("text").value = text; speak(); };
+  $("examples").append(button);
+}
+$("speed").oninput = showSpeed;
+
+// ---- loading ----
+function load() {
+  const model = chosen("model");
+  $("progress").hidden = state[model] === "ready";
+  if (state[model] === "ready") { setStatus(null); return; }
+  setStatus("loadingSize");
+  if (state[model] === "loading") return;
+  state[model] = "loading";
+  $("progress").value = 0;
+  worker.postMessage({ type: "load", model });
+}
+for (const input of document.querySelectorAll("input[name=model]")) input.onchange = () => { stop(); load(); };
+
+// ---- speaking ----
+function wav(samples, rate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const text = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+  text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function stop() {
+  request += 1; busy = false;
+  worker.postMessage({ type: "stop" });
+  if (live) live.stop();
+  $("audio").pause();
+  update();
+}
+
+function speak() {
+  stop();
+  if (!$("text").value.trim()) { setStatus("noText"); $("text").focus(); return; }
+  // Sound has to start inside a click, so the player is made here and not when the first sentence arrives.
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!live && Context) {
+    try { live = livePlayer(new Context(), update); } catch (error) { live = null; }
+  }
+  if (live) live.begin();
+  busy = true; phonemes = [];
+  load();
+  update();
+  worker.postMessage({ type: "speak", id: request, model: chosen("model"), text: $("text").value,
+                       voice: Number(chosen("voice")), speed: Number($("speed").value) });
+}
+$("speak").onclick = () => { if (playing()) { stop(); setStatus(null); } else speak(); };
+$("text").addEventListener("keydown", (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") speak();
+});
+$("audio").onplay = () => { if (live) live.stop(); };
+
+function failed(key) {
+  busy = false;
+  if (live) live.stop();
+  update();
+  setStatus(key);
+}
+
+worker.onmessage = ({ data }) => {
+  const current = data.model === chosen("model");
+  if (data.type === "progress") { if (current) $("progress").value = Math.round(data.progress * 100); }
+  else if (data.type === "ready") {
+    state[data.model] = "ready";
+    if (current) { $("progress").hidden = true; setStatus(busy ? null : "ready"); } // no talking over the voice
+  } else if (data.type === "error" && data.loading) {
+    state[data.model] = "failed";
+    console.error(data.message);
+    if (current) { $("progress").hidden = true; failed("notLoaded"); }
+  } else if (data.id !== request) return;
+  else if (data.type === "sentence") {
+    phonemes.push(data.phonemes);
+    if (live) live.add(data.audio, data.sampleRate);
+  } else if (data.type === "done") {
+    busy = false;
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(wav(data.audio, data.sampleRate));
+    $("audio").src = url;
+    $("download").href = url;
+    if (!live || !live.end()) $("audio").play().catch(() => {});
+    result = { length: data.audio.length / data.sampleRate, first: data.first, total: data.total };
+    showResult();
+    $("phonemes").textContent = phonemes.join("\n");
+    $("result").hidden = false;
+    update();
+  } else if (data.type === "empty") failed("nothing");
+  else if (data.type === "error") { console.error(data.message); if (state[chosen("model")] === "ready") failed("failed"); }
+};
+worker.onerror = (event) => { console.error(event.message); for (const model in state) state[model] = "failed"; $("progress").hidden = true; failed("notLoaded"); };
+
+let language = null;
+try { language = localStorage.getItem("language"); } catch (error) { /* the browser's language, then */ }
+language = language || (navigator.languages || []).map((name) => name.slice(0, 2)).find((name) => WORDS[name]);
+setLanguage(WORDS[language] ? language : "en");
+load();
+</script>
+</body>
+</html>
